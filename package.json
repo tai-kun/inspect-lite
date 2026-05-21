@@ -1,0 +1,60 @@
+{
+  "name": "inspect-lite",
+  "version": "0.0.0",
+  "description": "",
+  "homepage": "https://github.com/tai-kun/inspect-lite",
+  "license": "MIT",
+  "author": "tai-kun",
+  "repository": {
+    "url": "https://github.com/tai-kun/inspect-lite"
+  },
+  "files": [
+    "dist",
+    "src",
+    "package.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "imports": {
+    "#inspect-lite": {
+      "types": "./dist/src/inspect-lite.d.ts",
+      "browser": "./dist/src/inspect-lite.js",
+      "node": "./dist/src/inspect-lite.node.js",
+      "bun": "./dist/src/inspect-lite.node.js",
+      "default": "./dist/src/inspect-lite.js"
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project ./.config/tsconfig.build.json"
+  },
+  "dependencies": {
+    "@types/object-inspect": "^1.13.0",
+    "object-inspect": "^1.13.4"
+  },
+  "devDependencies": {
+    "@tsconfig/node24": "^24.0.4",
+    "@tsconfig/strictest": "^2.0.8",
+    "@types/node": "^24.12.4",
+    "@vitest/browser": "^4.1.6",
+    "@vitest/browser-playwright": "^4.1.6",
+    "npm-check-updates": "^22.2.0",
+    "oxfmt": "0.45.0",
+    "oxlint": "1.60.0",
+    "oxlint-tsgolint": "0.21.1",
+    "playwright": "^1.60.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.12",
+    "vitest": "^4.1.6"
+  },
+  "readme": "README.md"
+}

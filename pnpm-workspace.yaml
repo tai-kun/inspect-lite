@@ -1,0 +1,8 @@
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - maypromise
+  - abort-signal-utils
+onlyBuiltDependencies: []
+strictDepBuilds: true
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
