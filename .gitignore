@@ -1,5 +1,5 @@
-# Created by https://www.toptal.com/developers/gitignore/api/node,linux,macos,windows
-# Edit at https://www.toptal.com/developers/gitignore?templates=node,linux,macos,windows
+# Created by https://www.toptal.com/developers/gitignore/api/node,linux,macos,windows,react
+# Edit at https://www.toptal.com/developers/gitignore?templates=node,linux,macos,windows,react
 
 ### Linux ###
 *~
@@ -189,6 +189,19 @@ dist
 # SvelteKit build / generate output
 .svelte-kit
 
+### react ###
+.DS_*
+**/*.backup.*
+**/*.back.*
+
+node_modules
+
+*.sublime*
+
+psd
+thumb
+sketch
+
 ### Windows ###
 # Windows thumbnail cache files
 Thumbs.db
@@ -215,11 +228,22 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
-# End of https://www.toptal.com/developers/gitignore/api/node,linux,macos,windows
+# End of https://www.toptal.com/developers/gitignore/api/node,linux,macos,windows,react
 
-.history/
-.Trash/
-.vitest-attachments/
-dist/
-cache/
 __screenshots__/
+.agents/
+.blume-verify/
+.blume/
+.claude/
+.history/
+.temp/
+.tmp/
+.vitest-attachments/
+.vitest/
+.yomiyasu/
+skills/
+.temp-*
+.tmp-*
+!.env.example
+# scripts の node:test 用テストファイルは初期化後のリポジトリーでは追跡しません。
+scripts/**/*.test.mjs

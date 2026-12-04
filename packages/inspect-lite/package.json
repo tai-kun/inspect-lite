@@ -1,0 +1,57 @@
+{
+  "name": "inspect-lite",
+  "version": "0.0.0",
+  "description": "Lightweight value inspection utility for Node.js, Bun, and browsers.",
+  "homepage": "https://tai-kun.github.io/inspect-lite/",
+  "license": "MIT",
+  "author": "tai-kun",
+  "repository": {
+    "url": "git+https://github.com/tai-kun/inspect-lite.git",
+    "directory": "packages/inspect-lite"
+  },
+  "files": [
+    "dist",
+    "src",
+    "package.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./dist/index.node.d.ts",
+        "default": "./dist/index.node.js"
+      },
+      "bun": {
+        "types": "./dist/index.node.d.ts",
+        "default": "./dist/index.node.js"
+      },
+      "browser": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vp -C .config pack"
+  },
+  "dependencies": {
+    "@types/object-inspect": "^1.13.0",
+    "object-inspect": "^1.13.4"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "catalog:",
+    "@vitest/coverage-istanbul": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "playwright": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "readme": "README.md"
+}

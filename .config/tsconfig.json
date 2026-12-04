@@ -1,0 +1,12 @@
+{
+  "extends": ["@tsconfig/node24", "@tsconfig/strictest"],
+  "include": ["./**/*"],
+  "compilerOptions": {
+    "types": ["node", "vite-plus/client"],
+    "lib": ["ES2024"],
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "erasableSyntaxOnly": true
+  }
+}

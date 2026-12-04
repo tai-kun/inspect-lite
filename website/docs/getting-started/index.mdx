@@ -1,0 +1,46 @@
+---
+title: はじめに
+description: inspect-lite のインストール方法と基本的な使い方を説明します。
+---
+
+`inspect-lite` は、Node.js・Bun・ブラウザーで動作する軽量な値インスペクションユーティリティーです。
+
+## インストール
+
+任意のパッケージマネージャーでインストールします。
+
+```sh
+pnpm add inspect-lite
+```
+
+```sh
+npm install inspect-lite
+```
+
+## 基本的な使い方
+
+`inspect` 関数をインポートし、文字列化したい値を渡します。
+
+```ts
+import { inspect } from "inspect-lite";
+
+const user = {
+  id: 1,
+  name: "Alice",
+  tags: ["admin", "editor"],
+};
+
+console.log(inspect(user));
+// => "{ id: 1, name: 'Alice', tags: [ 'admin', 'editor' ] }"
+```
+
+第 2 引数にオプションオブジェクトを渡すことで、ネストの深さや文字列の最大長などを制御できます。
+
+```ts
+import { inspect } from "inspect-lite";
+
+const result = inspect(
+  { nested: { value: "abcdef" }, text: "1234567890" },
+  { depth: 1, maxStringLength: 4 },
+);
+```

@@ -4,30 +4,195 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "README.md"
+      - "AGENTS.md"
+      - "CHANGELOG.md"
+      - "LICENSE"
+      - "website/docs/**/*.md"
+      - "website/docs/**/*.mdx"
+      - "skills/**"
   pull_request:
+    paths-ignore:
+      - "README.md"
+      - "AGENTS.md"
+      - "CHANGELOG.md"
+      - "LICENSE"
+      - "website/docs/**/*.md"
+      - "website/docs/**/*.mdx"
+      - "skills/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 defaults:
   run:
     shell: bash -euo pipefail {0}
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  setup:
+    name: "セットアップ"
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    outputs:
+      server_only_matrix: ${{ steps.matrix.outputs.server_only_matrix }}
+      browser_capable_matrix: ${{ steps.matrix.outputs.browser_capable_matrix }}
+      run_server_only_tests: ${{ steps.matrix.outputs.run_server_only_tests }}
+      run_browser_capable_tests: ${{ steps.matrix.outputs.run_browser_capable_tests }}
+      package_directories: ${{ steps.matrix.outputs.package_directories }}
+      run_package: ${{ steps.matrix.outputs.run_package }}
+    steps:
+      - name: "チェックアウト"
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: "テスト matrix を生成"
+        id: matrix
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/ci/select-test-matrix.mjs
+
+  check:
+    name: "ルート検証"
     timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - name: "チェックアウト"
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: "mise をセットアップ"
-        uses: jdx/mise-action@146a28175021df8ca24f8ee1828cc2a60f980bd5 # v3.5.1
+      - name: "mise と pnpm をセットアップ"
+        uses: ./.github/actions/setup-pnpm
 
-      - name: "依存関係をインストール"
-        run: |
-          pnpm i
-          npx playwright install --with-deps
+      - name: "ストアの整合性を検証"
+        # ハードリンクされたパッケージが書き換えられていないかを確認します。
+        run: pnpm store status
+
+      - name: "ルートの検証"
+        run: mise run test:check
+
+      - name: "依存関係の脆弱性を監査"
+        run: pnpm audit --audit-level critical
+
+      - name: "OSV データベースで脆弱性を監査"
+        run: node scripts/check-osv.mjs
+
+      - name: "Node.js の EOL・セキュリティーパッチを監査"
+        run: node scripts/update-node-version.mjs
+
+  test-server-only:
+    name: "テスト（サーバーのみ）"
+    needs:
+      - setup
+      - check
+    if: needs.setup.outputs.run_server_only_tests == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.server_only_matrix) }}
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - name: "チェックアウト"
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: "mise と pnpm をセットアップ"
+        uses: ./.github/actions/setup-pnpm
+
+      - name: "パッケージをビルド・検証・テスト"
+        uses: ./.github/actions/test-package
+        with:
+          package-name: ${{ matrix.package.name }}
+          package-directory: ${{ matrix.package.directory }}
+          changed-ref: ${{ matrix.package.changedRef }}
+
+  test-browser-capable:
+    name: "テスト（ブラウザー対応）"
+    needs:
+      - setup
+      - check
+    if: needs.setup.outputs.run_browser_capable_tests == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.browser_capable_matrix) }}
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    # ブラウザーはコンテナーに同梱されているため、playwright install（apt 実行）を行わない。
+    # タグの版は scripts/update-playwright-image.mjs が catalog に合わせて更新する。
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    steps:
+      - name: "チェックアウト"
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: "HOME の所有権を修正"
+        # GitHub はコンテナー内の HOME を /github/home に上書きする。
+        # 所有者が実行ユーザーと異なると Firefox が起動できないため、最初に揃える。
+        run: chown -R "$(id -u):$(id -g)" "$HOME"
+
+      - name: "mise と pnpm をセットアップ"
+        uses: ./.github/actions/setup-pnpm
+
+      - name: "パッケージをビルド・検証・テスト"
+        uses: ./.github/actions/test-package
+        with:
+          package-name: ${{ matrix.package.name }}
+          package-directory: ${{ matrix.package.directory }}
+          changed-ref: ${{ matrix.package.changedRef }}
+
+  package:
+    name: "パッケージ検証"
+    needs:
+      - setup
+      - check
+      - test-server-only
+      - test-browser-capable
+    if: >-
+      always() &&
+      !cancelled() &&
+      needs.setup.result == 'success' &&
+      needs.setup.outputs.run_package == 'true' &&
+      needs.check.result == 'success' &&
+      (needs.test-server-only.result == 'success' || needs.test-server-only.result == 'skipped') &&
+      (needs.test-browser-capable.result == 'success' || needs.test-browser-capable.result == 'skipped')
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: "チェックアウト"
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: "mise と pnpm をセットアップ"
+        uses: ./.github/actions/setup-pnpm
 
       - name: "ビルド"
-        run: npm run build
+        env:
+          PACKAGE_DIRS: ${{ needs.setup.outputs.package_directories }}
+        run: |
+          filter_lines=$(jq -er 'if type == "array" and length > 0 then .[] | "--filter={./" + . + "}..." else error("PACKAGE_DIRS must be a non-empty JSON array") end' <<< "$PACKAGE_DIRS")
+          mapfile -t filters <<< "$filter_lines"
+          pnpm "${filters[@]}" run build
 
-      - name: "テスト"
-        run: mise run test
+      - name: "パッケージ検証"
+        run: node scripts/ci/verify-packages.mjs
+        env:
+          PACKAGE_DIRS: ${{ needs.setup.outputs.package_directories }}
+          RUNNER_TEMP: ${{ runner.temp }}

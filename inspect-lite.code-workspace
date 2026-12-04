@@ -1,0 +1,23 @@
+{
+  "folders": [
+    { "name": ".", "path": "." },
+    {
+      "name": "inspect-lite",
+      "path": "packages/inspect-lite",
+    },
+    { "name": "website", "path": "website" },
+  ],
+  "settings": {
+    "editor.rulers": [100],
+    "editor.wordWrapColumn": 100,
+    "editor.wordWrap": "wordWrapColumn",
+    "oxc.disableNestedConfig": true,
+    "oxc.fmt.disableNestedConfig": true,
+    "[javascript][typescript][typescriptreact][html][astro][json][jsonc][yaml][toml]": {
+      "editor.defaultFormatter": "oxc.oxc-vscode",
+      "editor.formatOnSave": true,
+      "editor.codeActionsOnSave": { "source.fixAll.oxc": "always", "source.format.oxc": "always" },
+      "editor.tabSize": 2,
+    },
+  },
+}

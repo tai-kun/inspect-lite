@@ -1,0 +1,46 @@
+---
+title: Getting Started
+description: Learn how to install and use inspect-lite.
+---
+
+`inspect-lite` is a lightweight value inspection utility that works in Node.js, Bun, and browsers.
+
+## Installation
+
+Install the package with your package manager:
+
+```sh
+pnpm add inspect-lite
+```
+
+```sh
+npm install inspect-lite
+```
+
+## Basic Usage
+
+Import the `inspect` function and pass any value you want to format as a string:
+
+```ts
+import { inspect } from "inspect-lite";
+
+const user = {
+  id: 1,
+  name: "Alice",
+  tags: ["admin", "editor"],
+};
+
+console.log(inspect(user));
+// => "{ id: 1, name: 'Alice', tags: [ 'admin', 'editor' ] }"
+```
+
+You can pass an options object as the second argument to control recursion depth, maximum string length, and other formatting settings:
+
+```ts
+import { inspect } from "inspect-lite";
+
+const result = inspect(
+  { nested: { value: "abcdef" }, text: "1234567890" },
+  { depth: 1, maxStringLength: 4 },
+);
+```

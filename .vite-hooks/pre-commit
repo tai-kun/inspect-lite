@@ -1,0 +1,3 @@
+set -eu
+vp staged
+gitleaks git --staged --redact --no-banner
