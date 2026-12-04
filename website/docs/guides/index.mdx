@@ -1,0 +1,38 @@
+---
+title: ガイド
+description: inspect-lite のランタイムごとの挙動差と主要オプションについて説明します。
+---
+
+## ランタイムごとの挙動差
+
+`inspect-lite` は `package.json` の条件付きエクスポートにより、実行環境に応じて最適な実装を自動的に選択します。
+
+| 実行環境 | 使用される実装 | 既定のオプション |
+| :--- | :--- | :--- |
+| Node.js / Bun（`node` / `bun`） | `node:util` の `inspect` | `depth: Infinity`, `maxArrayLength: Infinity`, `maxStringLength: Infinity` |
+| ブラウザー・その他（`browser` / `default`） | `object-inspect` | `depth: Infinity`, `maxStringLength: Infinity` |
+
+いずれの環境でも、既定では深いネストや長い文字列（Node.js / Bun では長い配列も含む）が途中で省略されないように設定されています。なお、DOM 要素や特殊オブジェクトの細かなフォーマットは、それぞれの背後にある実装（`util.inspect` または `object-inspect`）の仕様に従います。
+
+## 主要オプション
+
+`InspectOptions` 型は、Node.js の `util.inspect` と `object-inspect` の両方に対応するオプションをまとめて受け入れます。
+
+```ts
+import { inspect, type InspectOptions } from "inspect-lite";
+
+const options: InspectOptions = {
+  depth: 2,
+  maxArrayLength: 10,
+  maxStringLength: 80,
+};
+
+inspect(data, options);
+```
+
+- **`depth`**: 再帰的に展開するオブジェクトの最大深度です（既定値: `Infinity`）。
+- **`maxArrayLength`**: 配列や `TypedArray` 等で表示する最大要素数です（既定値: `Infinity`、Node.js / Bun で有効）。
+- **`maxStringLength`**: 文字列の表示最大文字数です（既定値: `Infinity`）。
+- **`customInspect`**: カスタムインスペクト関数の呼び出しを有効にするかどうかを指定します。
+- **`numericSeparator`**: 数値に区切り文字（`_`）を付与するかどうかを指定します。
+- **ランタイム固有オプション**: Node.js / Bun では `colors`・`compact`・`breakLength`・`showHidden`・`showProxy`・`sorted`・`getters`、ブラウザー等では `quoteStyle`・`indent` も利用できます。

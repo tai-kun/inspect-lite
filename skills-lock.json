@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "skills": {
+    "blume-docs": {
+      "source": "tai-kun/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blume-docs/SKILL.md",
+      "computedHash": "a8a15df6dcf2503b285a3025c89affd2baa8e6de14952bad0bcc19d2e2dfdf91",
+      "commit": "ba51fdcc469d6cb51b29c874c67ed612e4162449"
+    },
+    "japanese": {
+      "source": "tai-kun/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/japanese/SKILL.md",
+      "computedHash": "1ab8443641e416dfc092a14a300a0afac3d9c47de2ecb4187c29b2c664420bc7",
+      "commit": "ba51fdcc469d6cb51b29c874c67ed612e4162449"
+    },
+    "pc-safety-guard": {
+      "source": "tai-kun/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/pc-safety-guard/SKILL.md",
+      "computedHash": "4c652df7de2080df87e84c1a39c1ad79c792879abe3928199b3bb78f6e12e3b2",
+      "commit": "ba51fdcc469d6cb51b29c874c67ed612e4162449"
+    },
+    "security-audit": {
+      "source": "cloudflare/security-audit-skill",
+      "sourceType": "github",
+      "skillPath": "skills/security-audit/SKILL.md",
+      "computedHash": "8513eb3b2c39b8d05ef4f47b32ef4d18280b93a5efb91d8df6272f7435034af5",
+      "commit": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8"
+    },
+    "test-audit": {
+      "source": "tai-kun/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/test-audit/SKILL.md",
+      "computedHash": "eddf859d77bc36219cfffb49ffb7f36fd7edc98a07f8c00530671bee9b8e0625",
+      "commit": "ba51fdcc469d6cb51b29c874c67ed612e4162449"
+    },
+    "vitest": {
+      "source": "tai-kun/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/vitest/SKILL.md",
+      "computedHash": "f4b2b6338d131f6feab63e0c2cd5c192cc86265696452142e8591345304be818",
+      "commit": "ba51fdcc469d6cb51b29c874c67ed612e4162449"
+    },
+    "yomiyasu": {
+      "source": "nanaism/yomiyasu",
+      "sourceType": "github",
+      "skillPath": "skills/yomiyasu/SKILL.md",
+      "computedHash": "cbce4c2feb9fe12deea34ed6b9c65c04fc218bff71f4e35b1b6a62a2e80aca1e",
+      "commit": "3979c750b5e1fe9892bd47bb354f0fb51d534ff2"
+    }
+  }
+}

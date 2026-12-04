@@ -1,50 +1,91 @@
 [settings]
-minimum_release_age = "7d"
+minimum_release_age = "3d"
 
 [tools]
-node = "24"
-pnpm = "10"
+actionlint = "1"
+gitleaks = "8"
+jq = "1"
+node = "24.23.0"
+osv-scanner = "2"
+pnpm = "12"
+shellcheck = "0"
+zizmor = "1"
+
+[tasks.build]
+description = "全パッケージをビルドします。"
+run = "pnpm --filter './packages/**' run build"
 
 [tasks.test]
+description = "全ワークスペースのテストを実行します。"
 run = [
-  { task = "test:server" },
-  { task = "test:client" },
-  { task = "test:format" },
-  { task = "test:lint" },
-  { task = "test:typecheck" },
+  { task = "test:check" },
+  "for d in $(jq -r '.workspaces[]' package.json); do (cd \"$d\" && mise test); done",
+]
+env = { CI = 1 }
+
+[tasks.web]
+description = "ドキュメントの開発サーバーを起動します。"
+run = "mise dev"
+dir = "website"
+
+[tasks."test:scripts"]
+description = "スクリプトのテストを実行します。"
+run = """
+set -- scripts/tests/*.test.mjs
+if [ -e "$1" ]; then
+  node --test "$@"
+fi
+"""
+
+[tasks."test:check"]
+description = "ルートのフォーマット・lint・型チェック・スクリプトテスト・ワークフロー検証・シークレット検査・ライセンス監査・workspace 定義を検証します。"
+run = [
+  "pnpm exec vp check",
+  "pnpm exec tsc -b",
+  { task = "test:scripts" },
+  "actionlint",
+  "zizmor --offline --min-severity medium .github/",
+  "gitleaks git --redact --no-banner",
+  "gitleaks dir --redact --no-banner .",
+  "node scripts/check-licenses.mjs",
+  "node scripts/update-playwright-image.mjs",
+  "node scripts/check-vitest-consistency.mjs",
+  "node scripts/sort-workspaces.mjs",
+  "node scripts/check-workspaces.mjs",
 ]
 
-[tasks."test:server"]
-run = "npx vitest --config ./.config/vitest.server.ts"
-
-[tasks."test:client"]
-run = "npx vitest --config ./.config/vitest.client.ts"
-
-[tasks."test:format"]
-run = "npx oxfmt --config ./.config/.oxfmtrc.json --check"
-
-[tasks."test:lint"]
-run = "npx oxlint --config ./.config/.oxlintrc.json"
-
-[tasks."test:typecheck"]
+[tasks.check]
+description = "フォーマット・lint を修復し、workspace 定義を検証します。"
 run = [
-  "npx tsc --noEmit --project ./.config/tsconfig.base.json",
-  "npx tsc --noEmit --project ./.config/tsconfig.test.json",
-  "npx tsc --noEmit --project ./.config/tsconfig.client.json",
-  "npx tsc --noEmit --project ./.config/tsconfig.server.json",
-  "npx tsc --noEmit --project ./.config/tsconfig.config.json",
+  "node scripts/sort-workspaces.mjs --fix",
+  "pnpm exec vp check --fix",
+  "node scripts/check-workspaces.mjs",
+  "for d in $(jq -r '.workspaces[]' package.json); do (cd \"$d\" && mise check); done",
 ]
 
-[tasks.fmt]
-run = "npx oxfmt --config ./.config/.oxfmtrc.json"
-
-[tasks.lint]
-run = "npx oxlint --config ./.config/.oxlintrc.json"
+[tasks.audit]
+description = "依存関係の脆弱性と Node.js の EOL・セキュリティーパッチを監査します。"
+run = [
+  "pnpm audit --audit-level critical",
+  "node scripts/check-osv.mjs",
+  "node scripts/update-node-version.mjs",
+]
 
 [tasks.update]
+description = "依存関係・ツール・スキルを更新します。"
 run = [
-  "npx npm-check-updates --target minor -u --cooldown 7 --reject oxfmt --reject oxlint --reject oxlint-tsgolint",
+  "node scripts/update-node-version.mjs --fix",
+  "mise install",
+  "mise upgrade",
+  "pnpm exec ncu --target minor -u --cooldown 3 --workspaces",
+  "pnpm update --include-github-actions",
   "pnpm install",
-  "npx playwright install --with-deps",
-  "pnpm audit",
+  # ncu は @vitest/* だけを先行して上げられる一方、vite-plus は同梱する vitest の版を固定しているため、揃わないままではカバレッジ取得が起動しません。インストール済みの vite-plus を基準に引き戻し、2 回目の install でロックファイルへ反映します。
+  "node scripts/check-vitest-consistency.mjs --fix",
+  "pnpm install",
+  "node scripts/update-playwright-image.mjs --fix",
+  "pnpm exec playwright install --with-deps",
+  "for d in $(jq -r '.workspaces[]' package.json); do (cd \"$d\" && mise update); done",
+  { task = "audit" },
+  "pnpm exec skills update -y",
 ]

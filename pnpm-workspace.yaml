@@ -1,8 +1,38 @@
-minimumReleaseAge: 10080
-minimumReleaseAgeExclude:
-  - maypromise
-  - abort-signal-utils
-onlyBuiltDependencies: []
-strictDepBuilds: true
+packages: ["packages/inspect-lite", "website"]
+
+minimumReleaseAge: 4320 # 3 日
+
 blockExoticSubdeps: true
+
 trustPolicy: no-downgrade
+trustPolicyExcludePrune: true
+trustPolicyExclude:
+  # tsrs@0.0.0-bootstrap.0 が承認付きで公開されており、以後の全リリースが no-downgrade に違反するため、実際に使うバージョンだけ除外します。
+  - tsrs@7.1.0-beta.tsrs4
+
+allowBuilds:
+  esbuild: true
+
+update:
+  ignoreDeps:
+    - "*" # パッケージの更新は ncu に任せます。
+
+catalog:
+  "@types/react": 19.3.3
+  "@types/react-dom": 19.3.0
+  "@vitest/browser-playwright": 5.1.1
+  "@vitest/coverage-istanbul": 5.1.1
+  "@vitest/coverage-v8": 5.1.1
+  playwright: 1.65.1
+  react: 19.3.1
+  react-dom: 19.3.1
+  vite-plus: 1.8.0
+  vitest-browser-react: 2.3.0
+overrides:
+  "@astrojs/check>chokidar": 4.0.1
+  "@pierre/theme": 1.0.3
+  "@types/node@22>undici-types": 6.29.1
+  "@vercel/functions": 3.7.6
+  "@vercel/routing-utils": 6.4.0
+  cross-spawn: 7.1.0
+  dompurify: 3.4.17

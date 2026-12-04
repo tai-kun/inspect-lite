@@ -1,118 +1,239 @@
 name: "リリース"
-run-name: "v${{ github.event.inputs.version }}"
+run-name: "リリース ${{ inputs.dry-run && '[dry-run] ' || '' }}${{ github.event.inputs.version }}"
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "バージョン（例：1.2.3）"
+        description: "バージョン（例:「1.2.3」「package-name@1.2.3」）"
         required: true
+      dry-run:
+        description: "公開せずに検証のみ行う（コミット・タグ・Release・npm 公開を省略）"
+        required: false
+        type: boolean
+        default: false
+      skip-checks:
+        description: "静的検証・テストを省略する（CI 済みの場合用）"
+        required: false
+        type: boolean
+        default: false
 
 defaults:
   run:
     shell: bash -euo pipefail {0}
 
+concurrency:
+  group: "release"
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
-  publish:
-    timeout-minutes: 15
+  test:
+    if: inputs.skip-checks != true
+    timeout-minutes: 30
     runs-on: ubuntu-latest
+    # ブラウザーはコンテナーに同梱されているため、playwright install（apt 実行）を行わない。
+    # タグの版は scripts/update-playwright-image.mjs が catalog に合わせて更新する。
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    steps:
+      - name: "チェックアウト"
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: "HOME の所有権を修正"
+        # GitHub はコンテナー内の HOME を /github/home に上書きする。
+        # 所有者が実行ユーザーと異なると Firefox が起動できないため、最初に揃える。
+        run: chown -R "$(id -u):$(id -g)" "$HOME"
+
+      - name: "mise をセットアップ"
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+
+      - name: "依存関係をインストール"
+        run: pnpm install --frozen-lockfile
+
+      - name: "ルートの検証"
+        run: mise run test:check
+
+      - name: "ビルド"
+        run: node scripts/release/each-workspace.mjs build
+
+      - name: "静的検証"
+        run: node scripts/release/each-workspace.mjs check
+
+      - name: "テスト"
+        run: node scripts/release/each-workspace.mjs test
+
+  release:
+    needs: test
+    if: ${{ always() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     permissions:
       contents: write
       id-token: write
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    outputs:
+      changelog: ${{ steps.changelog.outputs.changelog }}
+      packages: ${{ steps.packages.outputs.list }}
     steps:
       - name: "バージョン解析"
-        uses: tai-kun/gha-semver-parser@v1
+        id: pkg
+        uses: tai-kun/gha-package-version-parser@dd1d3b95150181171e03b6bc31dc090bd67e07e0 # v1.0.0
         with:
-          version: ${{ github.event.inputs.version }}
-        id: semver
+          package: ${{ github.event.inputs.version }}
 
       - name: "チェックアウト"
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-
-      - name: "バージョン確認"
-        run: |
-          PACKAGE_NAME="$(jq -r .name package.json)"
-          if npm view "$PACKAGE_NAME@$_VERSION" version >/dev/null 2>&1; then
-            echo "Error: $PACKAGE_NAME のバージョン $_VERSION はすでに存在しています。" >&2
-            exit 1
-          fi
-        env:
-          _VERSION: ${{ steps.semver.outputs.version }}
-
-      - name: "pnpm をインストール"
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+        # zizmor: ignore[artipacked] release ジョブはコミット・タグの push を行うため資格情報を保持します。
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          version: 10
+          fetch-depth: 0
 
-      - name: "Node.js をセットアップ"
-        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
-        with:
-          cache: pnpm
-          node-version: 24.x
-          registry-url: https://registry.npmjs.org
+      - name: "mise をセットアップ"
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
 
       - name: "依存関係をインストール"
-        run: pnpm i
+        run: |
+          node --version
+          pnpm --version
+          npm --version
+          pnpm install --frozen-lockfile
+
+      - name: "ワークスペース定義の検証（チェック省略時）"
+        if: inputs.skip-checks == true
+        run: |
+          node scripts/sort-workspaces.mjs
+          node scripts/check-workspaces.mjs
 
       - name: "ビルド"
-        run: npm run build
+        run: node scripts/release/each-workspace.mjs build
+
+      - name: "公開パッケージを決定"
+        id: packages
+        env:
+          PACKAGE_NAME: ${{ steps.pkg.outputs.name }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: node scripts/release/determine-packages.mjs
+
+      - name: "npm レジストリーを確認"
+        if: steps.packages.outputs.count != '0'
+        env:
+          LIST: ${{ steps.packages.outputs.list }}
+        run: node scripts/release/check-npm.mjs
 
       - name: "バージョンを更新"
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          npm version "$_VERSION" --no-git-tag-version
+        if: steps.packages.outputs.count != '0' && inputs.dry-run != true
         env:
-          _VERSION: ${{ steps.semver.outputs.version }}
+          LIST: ${{ steps.packages.outputs.list }}
+        run: node scripts/release/bump-versions.mjs
 
-      - name: "タグ打ち"
-        id: create_tag
-        run: |
-          TAG_NAME="v$_VERSION"
-          git tag "$TAG_NAME"
-          git push origin "$TAG_NAME"
-          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+      - name: "CHANGELOG を生成"
+        id: changelog
+        if: steps.packages.outputs.count != '0'
         env:
-          _VERSION: ${{ steps.semver.outputs.version }}
+          FIRST_TAG: ${{ steps.packages.outputs.first_tag }}
+          RELEASE_VERSION: ${{ steps.packages.outputs.version }}
+          RELEASE_COUNT: ${{ steps.packages.outputs.count }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node scripts/release/make-changelog-entry.mjs
 
-      - name: "Release の作成"
-        run: gh release create "$_TAG_NAME" --generate-notes
+      - name: "CHANGELOG.md に追記"
+        if: steps.packages.outputs.count != '0' && inputs.dry-run != true
         env:
-          _TAG_NAME: ${{ steps.create_tag.outputs.tag_name }}
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node scripts/release/append-changelog.mjs
 
-      - name: "公開"
-        run: pnpm publish --access public --no-git-checks
-
-      - name: "リリース失敗時のクリーンアップ"
-        if: failure()
-        run: |
-          if [ -z "$_TAG_NAME" ]; then
-            echo "タグが作成されていないため、クリーンアップをスキップします。"
-            exit 0
-          fi
-
-          echo "エラーが発生しました。タグ $_TAG_NAME および関連するリリースを削除します。"
-
-          # Release の削除
-          if gh release view "$_TAG_NAME" >/dev/null 2>&1; then
-            gh release delete "$_TAG_NAME" --yes
-          fi
-
-          # リモートタグの削除
-          git push --delete origin "$_TAG_NAME" || echo "リモートタグの削除に失敗しました"
-
-          # ローカルタグの削除
-          git tag -d "$_TAG_NAME" || true
+      - name: "更新をコミット"
+        id: commit
+        if: steps.packages.outputs.count != '0' && inputs.dry-run != true
         env:
-          _TAG_NAME: ${{ steps.create_tag.outputs.tag_name }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIST: ${{ steps.packages.outputs.list }}
+          MESSAGE: ${{ steps.packages.outputs.message }}
+          BRANCH: ${{ github.ref_name }}
+        run: node scripts/release/commit.mjs
+
+      - name: "タグを作成"
+        if: steps.packages.outputs.count != '0' && inputs.dry-run != true
+        env:
+          LIST: ${{ steps.packages.outputs.list }}
+          RELEASE_COUNT: ${{ steps.packages.outputs.count }}
+          RELEASE_TAG: ${{ steps.packages.outputs.release_tag }}
+        run: node scripts/release/create-tags.mjs
+
+      - name: "Release を作成"
+        if: steps.packages.outputs.count != '0' && inputs.dry-run != true
+        env:
+          LIST: ${{ steps.packages.outputs.list }}
+          RELEASE_COUNT: ${{ steps.packages.outputs.count }}
+          RELEASE_TAG: ${{ steps.packages.outputs.release_tag }}
+          RELEASE_VERSION: ${{ steps.packages.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node scripts/release/create-releases.mjs
+
+      - name: "npm に公開"
+        if: steps.packages.outputs.count != '0' && inputs.dry-run != true
+        env:
+          LIST: ${{ steps.packages.outputs.list }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node scripts/release/publish-npm.mjs
+
+      - name: "リリース結果を表示"
+        if: success() && steps.packages.outputs.count != '0' && inputs.dry-run != true
+        env:
+          LIST: ${{ steps.packages.outputs.list }}
+          RELEASE_COUNT: ${{ steps.packages.outputs.count }}
+          RELEASE_TAG: ${{ steps.packages.outputs.release_tag }}
+        run: node scripts/release/write-summary.mjs result
+
+      - name: "ドライラン結果を表示"
+        if: inputs.dry-run == true && steps.packages.outputs.count != '0'
+        env:
+          LIST: ${{ steps.packages.outputs.list }}
+          MESSAGE: ${{ steps.packages.outputs.message }}
+          CHANGELOG: ${{ steps.changelog.outputs.changelog }}
+          FIRST_TAG: ${{ steps.packages.outputs.first_tag }}
+          RELEASE_COUNT: ${{ steps.packages.outputs.count }}
+          RELEASE_TAG: ${{ steps.packages.outputs.release_tag }}
+          RELEASE_VERSION: ${{ steps.packages.outputs.version }}
+          NON_PRIVATE: ${{ steps.packages.outputs.non_private }}
+        run: node scripts/release/write-summary.mjs dry-run
+
+      - name: "失敗時に npm 公開を取り消し"
+        if: failure() || cancelled()
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node scripts/release/rollback-npm.mjs
+
+      - name: "失敗時にタグと Release を削除"
+        if: failure() || cancelled()
+        env:
+          LIST: ${{ steps.packages.outputs.list }}
+          RELEASE_COUNT: ${{ steps.packages.outputs.count }}
+          RELEASE_TAG: ${{ steps.packages.outputs.release_tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release/rollback-tags.mjs
+
+      - name: "失敗時に release コミットを取り消し"
+        if: (failure() || cancelled()) && steps.commit.outputs.committed == 'true'
+        env:
+          COMMIT_SHA: ${{ steps.commit.outputs.sha }}
+          COMMIT_BRANCH: ${{ steps.commit.outputs.branch }}
+        run: node scripts/release/rollback-commit.mjs
 
       - name: "pnpm ログをアップロード"
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: pnpm-logs-publish
-          path: /home/runner/.pnpm-debug.log
+          path: |
+            /home/runner/.pnpm-debug.log
+            ~/.pnpm-debug.log
+            **/pnpm-debug.log
           if-no-files-found: ignore
           retention-days: 3

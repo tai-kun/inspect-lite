@@ -1,0 +1,38 @@
+---
+title: Guides
+description: Learn about runtime differences and key options in inspect-lite.
+---
+
+## Runtime Differences
+
+`inspect-lite` uses conditional exports in `package.json` to automatically select the appropriate implementation for each runtime:
+
+| Runtime | Underlying Implementation | Default Options |
+| :--- | :--- | :--- |
+| Node.js / Bun (`node` / `bun`) | `inspect` from `node:util` | `depth: Infinity`, `maxArrayLength: Infinity`, `maxStringLength: Infinity` |
+| Browsers & others (`browser` / `default`) | `object-inspect` | `depth: Infinity`, `maxStringLength: Infinity` |
+
+Across all runtimes, `inspect-lite` defaults to not truncating deeply nested objects or long strings (and long arrays in Node.js / Bun). Exact formatting for environment-specific values such as DOM elements follows the underlying implementation (`util.inspect` or `object-inspect`).
+
+## Key Options
+
+The `InspectOptions` type accepts options shared across or specific to Node.js `util.inspect` and `object-inspect`:
+
+```ts
+import { inspect, type InspectOptions } from "inspect-lite";
+
+const options: InspectOptions = {
+  depth: 2,
+  maxArrayLength: 10,
+  maxStringLength: 80,
+};
+
+inspect(data, options);
+```
+
+- **`depth`**: Maximum recursion depth when formatting nested objects (default: `Infinity`).
+- **`maxArrayLength`**: Maximum number of array or `TypedArray` elements to include (default: `Infinity`, applies to Node.js / Bun).
+- **`maxStringLength`**: Maximum number of characters to include for strings (default: `Infinity`).
+- **`customInspect`**: Controls whether custom inspect methods are invoked.
+- **`numericSeparator`**: Formats numbers with underscore (`_`) separators when set to `true`.
+- **Runtime-specific options**: Node.js / Bun also support `colors`, `compact`, `breakLength`, `showHidden`, `showProxy`, `sorted`, and `getters`; browser/default environments also support `quoteStyle` and `indent`.

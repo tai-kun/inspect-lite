@@ -1,10 +1,8 @@
 {
   "files": [],
   "references": [
-    { "path": "./.config/tsconfig.base.json" },
-    { "path": "./.config/tsconfig.test.json" },
-    { "path": "./.config/tsconfig.client.json" },
-    { "path": "./.config/tsconfig.server.json" },
-    { "path": "./.config/tsconfig.config.json" }
+    { "path": "./.config/tsconfig.json" },
+    { "path": "./packages/inspect-lite" },
+    { "path": "./website" }
   ]
 }

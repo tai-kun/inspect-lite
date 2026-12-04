@@ -1,0 +1,66 @@
+name: "パッケージのビルド・検証・テスト"
+description: "内部依存のビルドから対象パッケージのビルド・静的検証・テスト・カバレッジ保存までを実行します。"
+
+inputs:
+  package-name:
+    description: "カバレッジアーティファクト名に使うパッケージ名"
+    required: true
+  package-directory:
+    description: "対象パッケージのディレクトリー"
+    required: true
+  changed-ref:
+    description: "差分テストの基準リビジョン（空文字ならカバレッジ付きで全テスト実行）"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: "内部依存パッケージのビルド"
+      shell: bash
+      env:
+        PACKAGE_DIR: ${{ inputs.package-directory }}
+      run: |
+        set -euo pipefail
+        node scripts/ci/build-dependencies.mjs "$PACKAGE_DIR"
+
+    - name: "テスト準備"
+      shell: bash
+      working-directory: ${{ inputs.package-directory }}
+      run: |
+        set -euo pipefail
+        if [ -f ./scripts/pretest.sh ]; then
+          bash -euo pipefail ./scripts/pretest.sh
+        fi
+
+    - name: "ビルド"
+      shell: bash
+      working-directory: ${{ inputs.package-directory }}
+      run: |
+        set -euo pipefail
+        pnpm run build
+
+    - name: "パッケージの検証"
+      shell: bash
+      working-directory: ${{ inputs.package-directory }}
+      run: |
+        set -euo pipefail
+        mise run test:check
+
+    - name: "テストとカバレッジ"
+      shell: bash
+      env:
+        CHANGED_REF: ${{ inputs.changed-ref }}
+        PACKAGE_DIR: ${{ inputs.package-directory }}
+      run: |
+        set -euo pipefail
+        node scripts/ci/run-package-tests.mjs "$PACKAGE_DIR"
+
+    - name: "カバレッジをアップロード"
+      if: always() && inputs.changed-ref == ''
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      with:
+        name: coverage-${{ inputs.package-name }}
+        path: ${{ inputs.package-directory }}/coverage
+        if-no-files-found: error
+        retention-days: 7

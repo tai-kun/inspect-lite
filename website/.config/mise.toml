@@ -1,0 +1,20 @@
+[tasks.test]
+description = "ドキュメントの検証を実行します。"
+run = { task = "test:check" }
+env = { CI = 1 }
+
+[tasks."test:check"]
+description = "ドキュメントの静的検証を実行します。"
+run = "pnpm exec vp check"
+
+[tasks.check]
+description = "ドキュメントのフォーマット・lint を修復します。"
+run = "pnpm exec vp check --fix"
+
+[tasks.dev]
+description = "ドキュメントの開発サーバーを起動します。"
+run = "pnpm exec blume dev"
+
+[tasks.update]
+description = "個別の更新処理はありません。依存関係の更新はルートで実行します。"
+run = "echo '個別の更新処理はありません。依存関係の更新はリポジトリールートで mise update を実行してください。'"

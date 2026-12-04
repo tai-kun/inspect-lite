@@ -1,0 +1,82 @@
+name: "依存関係の更新"
+
+# 定期的に mise update を実行し、差分があれば Issue で知らせます。
+# 取り込みはローカルで mise update を実行して行います。
+
+on:
+  schedule:
+    # 毎月 1, 4, 7, … 日の 12:00 JST（03:00 UTC）。
+    # cron は「N 日おき」を表現できないため日付の剰余で指定します。
+    # 月末（例: 31 日 → 翌月 1 日）だけ間隔が 3 日より短くなります。
+    - cron: "0 3 */3 * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Issue を作成せず、変更内容の確認だけ行う"
+        required: false
+        type: boolean
+        default: false
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+concurrency:
+  group: "deps-update"
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # PR を作らずブランチも push しないため、必要な権限は issues: write だけです。
+  issues: write
+
+jobs:
+  update:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
+    steps:
+      - name: "チェックアウト"
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # 既定の資格情報は使いません。更新で書き換わったコードに push 権限を渡さないため、コミットも push もしません。
+          persist-credentials: false
+
+      - name: "mise をセットアップ"
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+
+      - name: "pnpm のストアパスを取得"
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: "pnpm のキャッシュを復元"
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+
+      - name: "依存関係をインストール"
+        run: pnpm install --frozen-lockfile
+
+      - name: "依存関係・ツール・スキルを更新"
+        run: mise run update
+
+      - name: "Issue を作成または更新"
+        id: issue
+        env:
+          # 既定の GITHUB_TOKEN を明示的に渡します。環境変数がないと gh が別の資格情報を探します。
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node scripts/ci/create-update-issue.mjs
+
+      # 更新で追加されたファイルも含め、適用できる形で残します。
+      - name: "差分をアップロード"
+        if: steps.issue.outputs.changed == 'true' && env.DRY_RUN != 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ${{ steps.issue.outputs.artifact }}
+          path: ${{ runner.temp }}/${{ steps.issue.outputs.artifact }}
+          if-no-files-found: error
+          retention-days: 7
