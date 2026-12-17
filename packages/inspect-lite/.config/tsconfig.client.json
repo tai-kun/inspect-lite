@@ -1,13 +1,8 @@
 {
-  "extends": ["@tsconfig/strictest"],
-  "include": ["./global.d.ts", "../tests/**/*.client.test.ts"],
+  "extends": ["../../../.config/tsconfig.pkg.base.json"],
+  "include": ["../../../.config/global.d.ts", "../tests/**/*.client.test.ts"],
   "compilerOptions": {
     "types": ["vite-plus/client"],
-    "lib": ["DOM", "ES2020"],
-    "noEmit": true,
-    "target": "es2020",
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "erasableSyntaxOnly": true
+    "lib": ["DOM", "ES2020"]
   }
 }

@@ -1,24 +1,17 @@
-import { defineConfig } from "vite-plus";
+import { mergeConfig, defineConfig } from "vite-plus";
 
-export default defineConfig({
-  oxc: { target: "es2020" },
-  test: {
-    exclude: ["tests/**/*.client.test.ts"],
-    include: ["tests/**/*.test.ts"],
+import { nodeTestConfig } from "../../../.config/vite.pkg.configs.ts";
 
-    coverage: {
-      exclude: ["src/index.ts", "src/index.node.ts"],
-      include: ["src/**/*.ts"],
-
-      provider: "v8",
-      reporter: ["text", "json-summary", "html"],
-      thresholds: {
-        lines: 85,
-        branches: 85,
-        functions: 85,
-        statements: 85,
+export default defineConfig(
+  mergeConfig(nodeTestConfig(import.meta.dirname), {
+    test: {
+      exclude: ["tests/**/*.client.test.ts"],
+      include: ["tests/**/*.test.ts"],
+      coverage: {
+        exclude: ["src/index.ts", "src/index.node.ts"],
+        include: ["src/**/*.ts"],
+        reportsDirectory: "./coverage/node",
       },
-      reportsDirectory: "./coverage/node",
     },
-  },
-});
+  }),
+);

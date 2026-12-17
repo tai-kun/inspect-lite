@@ -1,5 +1,5 @@
 name: "パッケージのビルド・検証・テスト"
-description: "内部依存のビルドから対象パッケージのビルド・静的検証・テスト・カバレッジ保存までを実行します。"
+description: "内部依存のビルド、対象パッケージのビルド、静的検証、テスト、カバレッジの保存を実行します。"
 
 inputs:
   package-name:
@@ -9,7 +9,7 @@ inputs:
     description: "対象パッケージのディレクトリー"
     required: true
   changed-ref:
-    description: "差分テストの基準リビジョン（空文字ならカバレッジ付きで全テスト実行）"
+    description: "差分テストの基準リビジョン（空文字のときはカバレッジ付きで全テストを実行）"
     required: false
     default: ""
 
@@ -58,7 +58,7 @@ runs:
 
     - name: "カバレッジをアップロード"
       if: always() && inputs.changed-ref == ''
-      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: coverage-${{ inputs.package-name }}
         path: ${{ inputs.package-directory }}/coverage

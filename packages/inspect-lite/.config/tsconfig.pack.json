@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["./global.d.ts", "../src/**/*"],
+  "include": ["../../../.config/global.d.ts", "../src/**/*"],
   "compilerOptions": {
     "declaration": true,
     "isolatedDeclarations": true

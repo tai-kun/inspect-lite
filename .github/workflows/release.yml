@@ -35,14 +35,14 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     # ブラウザーはコンテナーに同梱されているため、playwright install（apt 実行）を行わない。
-    # タグの版は scripts/update-playwright-image.mjs が catalog に合わせて更新する。
+    # イメージのタグは scripts/update-playwright-image.mjs が catalog に合わせて更新する。
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
       - name: "チェックアウト"
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -52,8 +52,13 @@ jobs:
         # 所有者が実行ユーザーと異なると Firefox が起動できないため、最初に揃える。
         run: chown -R "$(id -u):$(id -g)" "$HOME"
 
+      - name: "Git の安全なディレクトリーを設定"
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "${GITHUB_WORKSPACE:-$PWD}"
+
       - name: "mise をセットアップ"
-        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - name: "依存関係をインストール"
         run: pnpm install --frozen-lockfile
@@ -63,6 +68,11 @@ jobs:
 
       - name: "ビルド"
         run: node scripts/release/each-workspace.mjs build
+
+      - name: "パッケージ検証"
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node scripts/ci/verify-packages.mjs
 
       - name: "静的検証"
         run: node scripts/release/each-workspace.mjs check
@@ -90,12 +100,12 @@ jobs:
 
       - name: "チェックアウト"
         # zizmor: ignore[artipacked] release ジョブはコミット・タグの push を行うため資格情報を保持します。
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: "mise をセットアップ"
-        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - name: "依存関係をインストール"
         run: |
@@ -191,7 +201,7 @@ jobs:
           RELEASE_TAG: ${{ steps.packages.outputs.release_tag }}
         run: node scripts/release/write-summary.mjs result
 
-      - name: "ドライラン結果を表示"
+      - name: "ドライランの結果を表示"
         if: inputs.dry-run == true && steps.packages.outputs.count != '0'
         env:
           LIST: ${{ steps.packages.outputs.list }}
@@ -204,13 +214,13 @@ jobs:
           NON_PRIVATE: ${{ steps.packages.outputs.non_private }}
         run: node scripts/release/write-summary.mjs dry-run
 
-      - name: "失敗時に npm 公開を取り消し"
+      - name: "失敗時に npm 公開を取り消す"
         if: failure() || cancelled()
         env:
           RUNNER_TEMP: ${{ runner.temp }}
         run: node scripts/release/rollback-npm.mjs
 
-      - name: "失敗時にタグと Release を削除"
+      - name: "失敗時にタグと Release を削除する"
         if: failure() || cancelled()
         env:
           LIST: ${{ steps.packages.outputs.list }}
@@ -219,7 +229,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/release/rollback-tags.mjs
 
-      - name: "失敗時に release コミットを取り消し"
+      - name: "失敗時に release コミットを取り消す"
         if: (failure() || cancelled()) && steps.commit.outputs.committed == 'true'
         env:
           COMMIT_SHA: ${{ steps.commit.outputs.sha }}
@@ -228,7 +238,7 @@ jobs:
 
       - name: "pnpm ログをアップロード"
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pnpm-logs-publish
           path: |
