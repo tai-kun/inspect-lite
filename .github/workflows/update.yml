@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       dry-run:
-        description: "Issue を作成せず、変更内容の確認だけ行う"
+        description: "Issue を作成せず、変更内容だけを確認する"
         required: false
         type: boolean
         default: false
@@ -38,13 +38,13 @@ jobs:
       DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
     steps:
       - name: "チェックアウト"
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # 既定の資格情報は使いません。更新で書き換わったコードに push 権限を渡さないため、コミットも push もしません。
           persist-credentials: false
 
       - name: "mise をセットアップ"
-        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - name: "pnpm のストアパスを取得"
         id: pnpm-store
@@ -74,7 +74,7 @@ jobs:
       # 更新で追加されたファイルも含め、適用できる形で残します。
       - name: "差分をアップロード"
         if: steps.issue.outputs.changed == 'true' && env.DRY_RUN != 'true'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.issue.outputs.artifact }}
           path: ${{ runner.temp }}/${{ steps.issue.outputs.artifact }}

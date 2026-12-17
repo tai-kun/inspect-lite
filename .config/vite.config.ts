@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import cloudflare from "@cloudflare/oxlint-config";
 import type { UserConfig, TestProjectConfiguration } from "vite-plus";
 import { defineConfig } from "vite-plus";
+
+import { ROOT } from "../scripts/lib/project-paths.mjs";
 
 const TEST_CONFIG_FILES = {
   node: "vite.node.config.ts",
@@ -140,8 +142,6 @@ export default defineConfig({
   test: {
     projects: [
       ...(function* listTestProjects() {
-        const ROOT = resolve(import.meta.dirname, "..");
-
         function isPlainObject(value: unknown): value is object {
           return typeof value === "object" && value !== null && !Array.isArray(value);
         }
