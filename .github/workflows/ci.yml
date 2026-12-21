@@ -130,7 +130,7 @@ jobs:
     # ブラウザーはコンテナーに同梱されているため、playwright install（apt 実行）を行わない。
     # イメージのタグは scripts/update-playwright-image.mjs が catalog に合わせて更新する。
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:

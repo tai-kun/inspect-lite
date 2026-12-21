@@ -37,7 +37,7 @@ jobs:
     # ブラウザーはコンテナーに同梱されているため、playwright install（apt 実行）を行わない。
     # イメージのタグは scripts/update-playwright-image.mjs が catalog に合わせて更新する。
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
@@ -58,7 +58,7 @@ jobs:
           git config --global --add safe.directory "${GITHUB_WORKSPACE:-$PWD}"
 
       - name: "mise をセットアップ"
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       - name: "依存関係をインストール"
         run: pnpm install --frozen-lockfile
@@ -105,7 +105,7 @@ jobs:
           fetch-depth: 0
 
       - name: "mise をセットアップ"
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       - name: "依存関係をインストール"
         run: |
