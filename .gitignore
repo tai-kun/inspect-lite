@@ -241,7 +241,6 @@ __screenshots__/
 .vitest-attachments/
 .vitest/
 .yomiyasu/
-skills/
 .temp-*
 .tmp-*
 !.env.example
