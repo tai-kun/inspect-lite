@@ -14,15 +14,15 @@ update:
     - "*" # パッケージの更新は ncu に任せます。
 
 catalog:
-  "@types/react": 19.3.3
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   "@vitest/browser-playwright": 5.1.2
   "@vitest/coverage-istanbul": 5.1.2
   "@vitest/coverage-v8": 5.1.2
-  playwright: 1.66.0
+  playwright: 1.66.1
   react: 19.3.1
   react-dom: 19.3.1
-  vite-plus: 1.10.0
+  vite-plus: 1.11.0
   vitest-browser-react: 2.3.0
 overrides:
   "@astrojs/check>chokidar": 4.0.1
