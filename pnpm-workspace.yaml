@@ -32,3 +32,6 @@ overrides:
   "@vercel/routing-utils": 6.4.0
   cross-spawn: 7.1.0
   dompurify: 3.4.17
+
+patchedDependencies:
+  "@mizchi/mutator-vitest@0.5.15": patches/@mizchi__mutator-vitest@0.5.15.patch

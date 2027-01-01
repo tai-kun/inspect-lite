@@ -236,6 +236,7 @@ __screenshots__/
 .blume/
 .claude/
 .history/
+.mutator/
 .temp/
 .tmp/
 .vitest-attachments/
