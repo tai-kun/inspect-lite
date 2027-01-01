@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/@mizchi/mutator/schema/mutator.config.schema.json",
+  "vitestConfig": ".config/vitest.mutation.config.ts",
+  "typecheckTsconfig": "packages/inspect-lite/.config/tsconfig.base.json",
+  "include": ["packages/*/src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+  "exclude": [
+    "**/*.fixture.*",
+    "**/*.gen.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/{testing,test-*,*-testing,*-test-helpers,*-test-support}.*"
+  ],
+  "maxWorkers": 4
+}

@@ -28,6 +28,10 @@ description = "ドキュメントの開発サーバーを起動します。"
 run = "mise dev"
 dir = "website"
 
+[tasks."test:mutation"]
+description = "JavaScript / TypeScript の変異テストを実行します（@mizchi/mutator）。"
+run = "pnpm exec mutator"
+
 [tasks."test:scripts"]
 description = "スクリプトのテストを実行します。"
 run = """

@@ -1,0 +1,58 @@
+diff --git a/dist/plugin.js b/dist/plugin.js
+index 9cf1993e9cef108ee8194828b8d604bce44a831b..b82ac48ffa62a3bf3ce2771f790530aa408375ff 100644
+--- a/dist/plugin.js
++++ b/dist/plugin.js
+@@ -25,13 +25,17 @@ export function mutatorPlugin(registry, options) {
+     return {
+         name: INSTRUMENT_PLUGIN,
+         enforce: 'pre',
+-        transform(code, id) {
+-            const file = id.split('?')[0];
+-            if (!SOURCE.test(file) || file.includes('/node_modules/') || !isIncluded(options.include, file))
+-                return;
+-            const result = instrument(file, code, { ...instrumentFlags(options), ...(options.root ? { identity: relative(options.root, file) } : {}) });
+-            registry.byFile.set(file, result.mutants);
+-            return { code: result.code, map: result.map };
++        transform: {
++            // The planner keys mutations from the original JSX before Solid's pre-transform.
++            order: 'pre',
++            handler(code, id) {
++                const file = id.split('?')[0];
++                if (!SOURCE.test(file) || file.includes('/node_modules/') || !isIncluded(options.include, file))
++                    return;
++                const result = instrument(file, code, { ...instrumentFlags(options), ...(options.root ? { identity: relative(options.root, file) } : {}) });
++                registry.byFile.set(file, result.mutants);
++                return { code: result.code, map: result.map };
++            },
+         },
+     };
+ }
+diff --git a/dist/setup.js b/dist/setup.js
+index 410c3ab77809322514677f9f741f20c893b20305..0411b7dcbf14709bc2ecf4a189a9ed9b3715ddbe 100644
+--- a/dist/setup.js
++++ b/dist/setup.js
+@@ -1,10 +1,11 @@
+ // Worker-side setup file injected in front of the project's setupFiles.
+ // Self-contained on purpose: it is evaluated inside the test worker.
+-import { constants } from 'node:fs';
+-import { createRequire, syncBuiltinESMExports } from 'node:module';
+-import { resolve } from 'node:path';
+-import { fileURLToPath } from 'node:url';
+ import { afterAll, afterEach, beforeEach, inject } from 'vitest';
++const getNodeBuiltin = globalThis.process?.getBuiltinModule;
++const { constants } = getNodeBuiltin?.('node:fs') ?? {};
++const { createRequire, syncBuiltinESMExports } = getNodeBuiltin?.('node:module') ?? {};
++const { resolve } = getNodeBuiltin?.('node:path') ?? {};
++const { fileURLToPath } = getNodeBuiltin?.('node:url') ?? {};
+ const config = inject('mutator');
+ // Typed against core's constant, not imported from it: core may itself be a mutation target.
+ const GLOBAL = '__mutator__';
+@@ -247,7 +248,7 @@ function trackEnvironment() {
+         },
+     });
+ }
+-if (ns.collect) {
++if (ns.collect && getNodeBuiltin) {
+     trackSpawns();
+     trackFileReads();
+     trackEnvironment();
