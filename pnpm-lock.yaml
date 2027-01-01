@@ -80,13 +80,13 @@ importers:
 
   packages/inspect-lite:
     dependencies:
-      '@types/object-inspect':
-        specifier: ^1.13.0
-        version: 1.13.0
       object-inspect:
         specifier: ^1.14.0
         version: 1.14.0
     devDependencies:
+      '@types/object-inspect':
+        specifier: ^1.13.0
+        version: 1.13.0
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 5.1.2(@vitest/browser-preview@5.1.2)(@vitest/browser@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(playwright@1.66.1)(vite@8.3.8(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
