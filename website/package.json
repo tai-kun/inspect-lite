@@ -6,7 +6,7 @@
     "build": "blume build"
   },
   "devDependencies": {
-    "@tai-kun/blume-integrations": "0.0.2",
-    "blume": "2.3.0"
+    "@tai-kun/blume-integrations": "0.0.3",
+    "blume": "2.3.2"
   }
 }
