@@ -40,10 +40,10 @@
     "build": "vp -C .config pack"
   },
   "dependencies": {
-    "@types/object-inspect": "^1.13.0",
     "object-inspect": "^1.14.0"
   },
   "devDependencies": {
+    "@types/object-inspect": "^1.13.0",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
     "@vitest/coverage-v8": "catalog:",
